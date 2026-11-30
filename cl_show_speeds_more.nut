@@ -1,24 +1,19 @@
 globalize_all_functions
 
-// =========================================================================
-// HUD CONFIGURATION (Adjust these values to calibrate your screen!)
-// =========================================================================
-// Horizontal position (Increase to push towards the center)
+// HUD CONFIGURATION :
 const float HUD_POSITION_X   = 510.0  // Pixels from the left edge of the screen
 
-// Vertical position (Increase to lower the HUD, decrease to raise it)
 const float HUD_POSITION_Y   = -100.0  // Pixels from the top edge of the screen
 
-// SIZE SCALE: Larger values make the HUD bigger and more spaced out
 const float HUD_SCALE_WIDTH  = 1400.0 // Text box width (Scales font width)
 const float HUD_SCALE_HEIGHT = 800.0  // Text box height (Scales line spacing)
-// =========================================================================
+
 
 struct {
     bool enabled = false
     float updateTick = 0
 
-    // RUI display elements on screen (0 to 6)
+    // RUI display elements
     var ruiW = null
     var ruiA = null
     var ruiS = null
@@ -29,7 +24,6 @@ struct {
     
     var hudTopology = null
 
-    // PHYSICAL AND TAP-STRAFE STATISTICS
     float maxSpeedRecord = 0.0
     float lastHorzSpeed = 0.0
     vector lastCamAngles = <0,0,0>
@@ -62,7 +56,6 @@ void function show_speeds()
 
 void function rui_setup()
 {
-    // Apply the elongated virtual box downward (Cuts out gray background squares)
     file.hudTopology = RuiTopology_CreatePlane( <HUD_POSITION_X, HUD_POSITION_Y, 0.0>, <HUD_SCALE_WIDTH, 0.0, 0.0>, <0.0, HUD_SCALE_HEIGHT, 0.0>, true )
 
     file.ruiTotal = RuiCreate( $"ui/tutorial_hint_line.rpak", file.hudTopology, RUI_DRAW_HUD, 0 )
@@ -92,7 +85,7 @@ void function rui_update()
     entity player = GetLocalViewPlayer()
     if ( !IsValid( player ) ) return
 
-    // 1. GET VELOCITY VECTORS AND EYE/CAMERA ORIENTATION
+
     vector velocity = player.GetVelocity()
     vector camAngles = player.EyeAngles()
     
@@ -100,17 +93,13 @@ void function rui_update()
     float totalHorzSpeed = horzVelocity.Length()
     float verticalSpeed = velocity.z
 
-    // =========================================================================
-    // STATISTICAL CALCULATIONS: ACCELERATION & TAP-STRAFE ANGLE
-    // =========================================================================
-    // Calculate differential acceleration at each frame
     float acceleration = totalHorzSpeed - file.lastHorzSpeed
     
-    // Calculate mouse angular steering amplitude (Delta Yaw)
+    // Delta Yaw
     float deltaYaw = fabs( camAngles.y - file.lastCamAngles.y )
     if ( deltaYaw > 180.0 ) deltaYaw = 360.0 - deltaYaw // Angular wrap correction
 
-    // Save variables for the next frame
+    // Variables save
     file.lastHorzSpeed = totalHorzSpeed
     file.lastCamAngles = camAngles
 
@@ -131,17 +120,15 @@ void function rui_update()
     if ( rightVec.Length() > 0 )
         rightVec = Normalize( rightVec )
 
-    // 2. CALCULATE INPUT PROJECTIONS (DOT PRODUCT)
+
     float forwardSpeed = DotProduct( horzVelocity, forwardVec )
     float rightSpeed = DotProduct( horzVelocity, rightVec )
 
-    // Split input directions relative to your screen view
     float speedW = forwardSpeed > 0.0 ? forwardSpeed : 0.0
     float speedS = forwardSpeed < 0.0 ? -forwardSpeed : 0.0
     float speedD = rightSpeed > 0.0 ? rightSpeed : 0.0
     float speedA = rightSpeed < 0.0 ? -rightSpeed : 0.0
 
-    // 3. CALCULATE ADDITIONAL VELOCITY (BOOST / STIM / SLIDE)
     float baseMaxSpeed = 299.0
     float additionalSpeed = 0.0
     if ( totalHorzSpeed > baseMaxSpeed )
@@ -149,7 +136,6 @@ void function rui_update()
         additionalSpeed = totalHorzSpeed - baseMaxSpeed
     }
 
-    // 4. CONFIGURATION OF INDICATORS WITH STANDARD TEXT CHARACTERS
     string strW = speedW > 10.0 ? "[X]  " : "[ ]  "
     string strS = speedS > 10.0 ? "[X]  " : "[ ]  "
     string strA = speedA > 10.0 ? "[X]  " : "[ ]  "
@@ -161,15 +147,12 @@ void function rui_update()
     else if ( verticalSpeed < -15.0 )
         vertStatus = "fall"
 
-    // =========================================================================
-    // 5. HUD REFRESH AND RENDERING (NO COLOR MARKS)
-    // =========================================================================
     if ( file.ruiTotal != null )
         RuiSetString( file.ruiTotal, "hintText", format( "horizontal: %.1f hu/s (max: %.1f)", totalHorzSpeed, file.maxSpeedRecord ) )
 
     if ( file.ruiBoost != null )
     {
-        // This line displays boost velocity, acceleration, and strafe rotation degrees
+    
         RuiSetString( file.ruiBoost, "hintText", format( "speed-boost: %.1f hu/s | accel: %+.1f | angle: %.1f°", additionalSpeed, acceleration, deltaYaw ) )
     }
 
